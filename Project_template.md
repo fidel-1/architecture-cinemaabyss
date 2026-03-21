@@ -71,6 +71,9 @@ D:\architecture_practicum\architecture-cinema>docker logs cinemaabyss-proxy-serv
 Необходимые тесты для проверки этого API вызываются при запуске npm run test:local из папки tests/postman 
 Приложите скриншот тестов и скриншот состояния топиков Kafka из UI http://localhost:8090 
 
+![Результаты Postman тестов локально](./docs/screenshots/events_tests_succsess.png)
+![Топики Kafka UI](./docs/screenshots/kafka_tests_success.png)
+
 # Задание 3
 
 Команда начала переезд в Kubernetes для лучшего масштабирования и повышения надежности. 
@@ -287,6 +290,10 @@ cat .docker/config.json | base64
 #### Шаг 3
 Добавьте сюда скриншота вывода при вызове https://cinemaabyss.example.com/api/movies и  скриншот вывода event-service после вызова тестов.
 
+![Вывод curl API Movies](./docs/screenshots/kubectl_test_API_movies.png)
+![Логи events-service](./docs/screenshots/kubectl_logs_events_test.png)
+![Логи events-service](./docs/screenshots/kubectl_logs_events_test_2.png)
+
 
 # Задание 4
 Для простоты дальнейшего обновления и развертывания вам как архитектуру необходимо так же реализовать helm-чарты для прокси-сервиса и проверить работу 
@@ -362,9 +369,33 @@ minikube tunnel
 https://cinemaabyss.example.com/api/movies
 и приложите скриншот развертывания helm и вывода https://cinemaabyss.example.com/api/movies
 
+![Развертывание Helm и вызов API](./docs/screenshots/helm_success.png)
+
 ## Удаляем все
 
 ```bash
 kubectl delete all --all -n cinemaabyss
 kubectl delete namespace cinemaabyss
 ```
+
+Задания 1–4 выполнены в полном объеме. В ходе работы была произведена трансформация монолитного приложения в микросервисную архитектуру с развертыванием в Kubernetes.
+
+Ключевые архитектурные решения:
+Паттерн Strangler Fig: Реализован через API Gateway (Proxy Service). Трафик переведен на 100% на микросервис movies без прерывания обслуживания (Zero Downtime).
+
+Событийная архитектура (EDA): Внедрена шина событий на базе Apache Kafka. Сервис events успешно выполняет роли Producer и Consumer, обеспечивая асинхронную обработку данных.
+
+Инфраструктура как код (IaC):
+
+Все манифесты Kubernetes структурированы и проверены (Deployments, Services, Ingress).
+
+Реализован Helm-чарт, позволяющий параметризовать деплой (через values.yaml) и управлять секретами.
+
+CI/CD: Настроен пайплайн в GitHub Actions, который при каждом пуше автоматически собирает Docker-образы в GHCR и прогоняет интеграционные тесты Newman (42/42).
+
+Результаты проверки:
+Интеграция: Скриншот helm_success.png подтверждает статус Running для всех компонентов системы в кластере.
+
+Доступность: API успешно вызывается по доменному имени cinemaabyss.example.com через настроенный Ingress-контроллер.
+
+Логирование: В логах events-service зафиксирована успешная обработка сообщений из Kafka-топиков.
