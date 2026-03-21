@@ -1,0 +1,28 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title CinemaAbyss - To-Be Architecture (Strangler Fig)
+
+Person(user, "Client / Postman", "Потребитель API")
+
+System_Boundary(cinema, "CinemaAbyss Ecosystem") {
+  Container(proxy, "API Gateway (Proxy)", "Go", "Динамический роутинг, Фиче-флаги")
+  Container(monolith, "Monolith App", "Go", "Пользователи, Платежи, Подписки")
+  Container(movies, "Movies Microservice", "Go", "Метаданные фильмов, Рейтинги, жанры")
+  Container(events, "Events Microservice", "Go", "Kafka Producer/Consumer (события пользователей, платежей и фильмов)")
+  
+  ContainerDb(db, "PostgreSQL", "Relational DB", "Общая БД (Техдолг)")
+  ContainerQueue(kafka, "Apache Kafka", "Message Broker", "Потоковая передача событий")
+}
+
+Rel(user, proxy, "REST API запросы", "HTTP")
+Rel(proxy, monolith, "Маршрутизирует legacy трафик", "HTTP")
+Rel(proxy, movies, "Маршрутизирует /api/movies (постепенно)", "HTTP")
+Rel(proxy, events, "Маршрутизирует /api/events", "HTTP")
+
+Rel(monolith, db, "Чтение/Запись", "SQL")
+Rel(movies, db, "Чтение/Запись", "SQL")
+
+Rel(events, kafka, "Pub/Sub события", "TCP")
+
+@enduml

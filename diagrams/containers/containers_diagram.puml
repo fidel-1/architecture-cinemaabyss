@@ -1,0 +1,33 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title CinemaAbyss - Container Diagram (Микросервисная архитектура To-Be)
+
+Person(user, "Client / Postman", "Потребитель API")
+
+System_Boundary(cinema, "CinemaAbyss Ecosystem") {
+    
+    Container(proxy, "API Gateway (Proxy)", "Go", "Реализует паттерн Strangler Fig. Управляет трафиком через фиче-флаг MOVIES_MIGRATION_PERCENT")
+    
+    Container(monolith, "Monolith App", "Go", "Legacy-система. Обрабатывает Пользователей, Платежи и Подписки")
+    Container(movies, "Movies Microservice", "Go", "Новый сервис. Отвечает за метаданные фильмов, жанры и рейтинги")
+    Container(events, "Events Microservice", "Go", "Событийно-ориентированный MVP (Producer/Consumer) для событий системы")
+    
+    ContainerDb(db, "PostgreSQL", "Relational Database", "Общая база данных для монолита и сервиса фильмов (Техдолг)")
+    ContainerQueue(kafka, "Apache Kafka", "Message Broker", "Асинхронная шина данных (Pub/Sub)")
+}
+
+' Взаимодействие пользователя с системой
+Rel(user, proxy, "Отправляет REST API запросы", "HTTP")
+
+' Маршрутизация трафика (Proxy -> Services)
+Rel(proxy, monolith, "Проксирует /api/users, /api/payments, /api/subscriptions", "HTTP")
+Rel(proxy, movies, "Балансирует /api/movies в зависимости от % миграции", "HTTP")
+Rel(proxy, events, "Проксирует /api/events", "HTTP")
+
+' Взаимодействие с хранилищами
+Rel(monolith, db, "Читает/Пишет данные", "SQL/TCP")
+Rel(movies, db, "Читает/Пишет данные", "SQL/TCP")
+Rel(events, kafka, "Публикует и потребляет события (User/Payment/Movie)", "TCP")
+
+@enduml

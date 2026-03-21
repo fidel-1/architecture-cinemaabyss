@@ -5,7 +5,12 @@
 1. Спроектируйте to be архитектуру КиноБездны, разделив всю систему на отдельные домены и организовав интеграционное взаимодействие и единую точку вызова сервисов.
 Результат представьте в виде контейнерной диаграммы в нотации С4.
 Добавьте ссылку на файл в этот шаблон
-[ссылка на файл](ссылка)
+- [Диаграмма Контекста (C4 Context)](./diagrams/context/cinema_content.puml)
+- [Диаграмма Контейнеров (C4 Containers)](./diagrams/containers_diagram.puml)
+- [Диаграмма Компонентов: API Gateway](./diagrams/components/api_gateway_components.puml)
+- [Диаграмма Компонентов: Movies Microservice](./diagrams/movies_mic_components.puml)
+- [Диаграмма Компонентов: Events Microservice](./diagrams/components/events_mic_components.puml)
+- [Диаграмма Кода: Movie Domain Service](./diagrams/movie_domain_service_classes.puml)
 
 # Задание 2
 
@@ -38,6 +43,13 @@
     networks:
       - cinemaabyss-network
 ```
+ 
+#### Результаты тестирования прокси-сервиса 100% миграции
+лог терминала подтверждающий 100% миграцию трафика с монолита
+D:\architecture_practicum\architecture-cinema>docker logs cinemaabyss-proxy-service
+2026/03/21 08:55:41 Starting API Gateway on port 8000 [Gradual: true, Percent: 100%]
+
+
 
 - После реализации запустите postman тесты - они все должны быть зеленые (кроме events).
 - Отправьте запросы к API Gateway:

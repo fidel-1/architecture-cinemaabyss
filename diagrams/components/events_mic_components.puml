@@ -1,0 +1,29 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title CinemaAbyss - Component Diagram (Events Microservice)
+
+Container_Ext(proxy, "API Gateway (Proxy)", "Go", "Фасад Strangler. Маршрутизирует REST запросы")
+ContainerQueue_Ext(kafka, "Apache Kafka", "Message Broker", "Топики: movie-events, user-events, payment-events")
+
+Container_Boundary(events_container, "Events Microservice") {
+    
+    Component(router, "HTTP Router", "Go", "Входная точка API (/api/events/movie, /user, /payment)")
+    Component(controller, "Event Controller", "Go", "Парсинг JSON, валидация DTO, привязка Timestamp")
+    Component(producer, "Kafka Producer", "Go (sarama / kafka-go)", "Асинхронная публикация событий в соответствующие топики")
+    Component(consumer, "Kafka Consumer", "Go", "Фоновое чтение сообщений из топиков (Consumer Group: cinema-events-cg)")
+    Component(logger, "Event Logger", "Go", "Вывод обработанных сообщений в stdout (MVP / Техдолг)")
+    
+}
+
+' Входящий HTTP трафик
+Rel(proxy, router, "Создает события", "HTTP/JSON")
+Rel(router, controller, "Маршрутизирует вызовы", "Go Method Call")
+Rel(controller, producer, "Формирует payload и передает на отправку", "Go Interface")
+
+' Взаимодействие с Kafka (Pub/Sub)
+Rel(producer, kafka, "Публикует сообщения (Produce)", "TCP")
+Rel(kafka, consumer, "Доставляет сообщения (Consume)", "TCP")
+Rel(consumer, logger, "Логирует факт обработки", "Go Method Call")
+
+@enduml
