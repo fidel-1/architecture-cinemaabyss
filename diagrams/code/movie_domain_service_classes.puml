@@ -1,0 +1,66 @@
+@startuml
+title CinemaAbyss - Code Diagram (Movie Domain Service)
+
+skinparam class {
+    BackgroundColor White
+    ArrowColor Black
+    BorderColor Black
+}
+
+' Доменные сущности (Entities)
+class Movie << (S,#FF7700) Struct >> {
+    + ID : int
+    + Title : string
+    + Description : string
+    + Genres : []string
+    + Rating : float64
+    + CreatedAt : time.Time
+}
+
+' Объекты передачи данных (DTOs)
+class CreateMovieRequest << (S,#FF7700) Struct >> {
+    + Title : string
+    + Description : string
+    + Genres : []string
+    + Rating : float64
+}
+
+class MovieResponse << (S,#FF7700) Struct >> {
+    + ID : int
+    + Title : string
+    + Description : string
+    + Genres : []string
+    + Rating : float64
+}
+
+' Контракты (Interfaces)
+interface MovieRepository << Interface >> {
+    + GetByID(ctx context.Context, id int) (*Movie, error)
+    + Create(ctx context.Context, movie *Movie) error
+    + List(ctx context.Context) ([]*Movie, error)
+}
+
+interface MovieService << Interface >> {
+    + GetMovie(ctx context.Context, id int) (*MovieResponse, error)
+    + CreateMovie(ctx context.Context, req *CreateMovieRequest) (*MovieResponse, error)
+    + ListMovies(ctx context.Context) ([]*MovieResponse, error)
+}
+
+' Реализация ядра бизнес-логики (Implementation)
+class movieServiceImpl << (S,#FF7700) Struct >> {
+    - repo : MovieRepository
+    + GetMovie(ctx context.Context, id int) (*MovieResponse, error)
+    + CreateMovie(ctx context.Context, req *CreateMovieRequest) (*MovieResponse, error)
+    + ListMovies(ctx context.Context) ([]*MovieResponse, error)
+}
+
+' Связи (Relationships)
+MovieService <|.. movieServiceImpl : Реализует (implements)
+movieServiceImpl o-- MovieRepository : Инжектит зависимость (DI)
+
+movieServiceImpl ..> Movie : Трансформирует
+movieServiceImpl ..> CreateMovieRequest : Валидирует
+movieServiceImpl ..> MovieResponse : Возвращает
+MovieRepository ..> Movie : Мапит из SQL
+
+@enduml

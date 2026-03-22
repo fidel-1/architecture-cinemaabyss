@@ -1,0 +1,29 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title CinemaAbyss - Component Diagram (Movies Microservice)
+
+Container_Ext(proxy, "API Gateway (Proxy)", "Go", "Фасад Strangler. Маршрутизирует REST запросы")
+ContainerDb_Ext(db, "PostgreSQL", "Relational DB", "Общая БД с монолитом (Стекляшка / Техдолг)")
+
+Container_Boundary(movies_container, "Movies Microservice") {
+    
+    Component(router, "HTTP Router", "Go (net/http или Chi)", "Регистрация маршрутов (/api/movies, /api/movies/health) и Middleware")
+    Component(controller, "Movie Controller", "Go", "Обработка HTTP-запросов, парсинг JSON, валидация DTO")
+    Component(service, "Movie Domain Service", "Go", "Ядро бизнес-логики: управление метаданными, фильтрация по жанрам, расчет рейтингов")
+    Component(repository, "Movie Repository", "Go", "Паттерн Repository. Абстрагирует работу с БД, маппинг SQL-результатов в Go-структуры")
+    
+}
+
+' Входящий трафик
+Rel(proxy, router, "Запрашивает метаданные фильмов", "HTTP/JSON")
+
+' Внутреннее взаимодействие через DI (Dependency Injection)
+Rel(router, controller, "Маршрутизирует вызовы", "Go Method Call")
+Rel(controller, service, "Делегирует бизнес-логику", "Go Interface")
+Rel(service, repository, "Запрашивает CRUD операции", "Go Interface")
+
+' Работа с данными
+Rel(repository, db, "Чтение/Запись данных (movies, genres)", "SQL/TCP")
+
+@enduml

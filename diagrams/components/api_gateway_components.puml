@@ -1,0 +1,29 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title CinemaAbyss - Component Diagram (API Gateway / Proxy)
+
+Container_Ext(monolith, "Monolith App", "Go", "Legacy-система (Users, Payments, Subscriptions)")
+Container_Ext(movies, "Movies Microservice", "Go", "Новый сервис фильмов")
+Container_Ext(events, "Events Microservice", "Go", "Сервис потоковой передачи событий")
+
+Container_Boundary(proxy_container, "API Gateway (Proxy Service)") {
+    
+    Component(config, "Configuration Manager", "Go", "Загружает ENV переменные (MOVIES_MIGRATION_PERCENT, URLs микросервисов)")
+    Component(router, "HTTP Router", "Go (net/http)", "Входная точка. Принимает REST-запросы от клиентов (/api/*)")
+    Component(splitter, "Traffic Splitter (Strangler)", "Go", "Определяет целевой сервис. Балансирует /api/movies по вероятности из фиче-флага")
+    Component(proxy_handler, "Reverse Proxy", "Go (httputil.ReverseProxy)", "Формирует и перенаправляет HTTP-запросы в upstream, возвращает ответы")
+    
+}
+
+' Внутреннее взаимодействие
+Rel(router, config, "Читает настройки роутинга", "Go Method Call")
+Rel(router, splitter, "Передает запрос для оценки маршрута", "Go Method Call")
+Rel(splitter, proxy_handler, "Указывает целевой URL (Upstream)", "Go Method Call")
+
+' Исходящий трафик (проксирование)
+Rel(proxy_handler, monolith, "Проксирует /api/users, /api/payments", "HTTP")
+Rel(proxy_handler, movies, "Проксирует /api/movies (в зависимости от %)", "HTTP")
+Rel(proxy_handler, events, "Проксирует /api/events", "HTTP")
+
+@enduml
